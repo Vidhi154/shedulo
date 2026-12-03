@@ -57,4 +57,11 @@ bookingSchema.pre("validate", function () {
   }
 });
 
+bookingSchema.index({
+  resource: 1,
+  status: 1,
+  startTime: 1,
+  endTime: 1,
+});
+
 module.exports = mongoose.model("Booking", bookingSchema);

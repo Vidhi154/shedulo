@@ -8,6 +8,21 @@ const connectDB = async () => {
 
   await mongoose.connect(MONGO_URI);
   console.log('Database connected');
+
+  await mongoose.connect(MONGO_URI);
+
+const hello = await mongoose.connection.db.admin().command({
+  hello: 1,
+});
+
+console.log("Database connected");
+
+console.log(
+  "Replica set:",
+  hello.setName || "Standalone MongoDB"
+);
 };
+
+
 
 module.exports = connectDB;

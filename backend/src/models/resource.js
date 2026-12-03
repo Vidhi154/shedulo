@@ -55,6 +55,10 @@ const resourceSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    bookingVersion: {
+        type: Number,
+        default: 0,
+    },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,

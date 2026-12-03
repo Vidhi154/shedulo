@@ -5,116 +5,255 @@ const Resource = require("../models/resource");
 // create , get , getby id , update , delete
 
 
+// const createBooking = async (req, res) => {
+//   try {
+//     const { resource, startTime, endTime, purpose } = req.body;
+
+//     if(!resource || !startTime || !endTime || !purpose?.trim()) {
+//       return res.status(400).json({
+//          message: "All fields are required" });
+//     }
+
+//     if(!mongoose.Types.ObjectId.isValid(resource)) {
+//       return res.status(400).json({ message: "Invalid resource ID" });
+//     }
+
+//     const start = new Date(startTime);
+//     const end = new Date(endTime);
+
+//     if(Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+//       return res.status(400).json({ 
+//         message: "Invalid date format" });
+//     }
+
+//     if(start >= end) {
+//       return res.status(400).json({ 
+//         message: "End time must be after start time" });
+//     }
+    
+//     if(end - start > 24 * 60 * 60 * 1000) {
+//       return res.status(400).json({ 
+//         message: "Booking duration cannot exceed 24 hours" });
+//     }
+
+//     if(purpose.trim().length > 300) {
+//       return res.status(400).json({ 
+//         message: "Booking purpose cannot exceed 300 characters" });
+//     }
+
+//     const existingResource = await Resource.findOne({
+//          _id: resource ,
+//          isActive: true,
+//         });
+
+//     if(!existingResource) {
+//       return res.status(404).json({ 
+//         message: "Resource not found or inactive" });
+//     }
+
+//     const overlappingBookings = await Booking.find({
+//       resource: resource,
+//       status: { $in: ["pending", "confirmed"] },
+//       $or: [
+//         { startTime: { $lt: end }, endTime: { $gt: start } }
+//       ]
+//     });
+
+//     if(overlappingBookings.length) {
+//       return res.status(400).json({ 
+//         message: "Resource is already booked for the selected time slot" });
+//     }
+
+//     const booking = new Booking({
+//       user: req.user.id,
+//       resource: resource,
+//         startTime: start,
+//         endTime: end,
+//         purpose: purpose.trim(),
+//     });
+
+//     return res.status(201).json({ 
+//       message: "Booking created successfully",
+//       booking: await booking.save()
+//     });
+//   } catch (error) {
+//     return res.status(500).json({ 
+//         message: "failed to create booking",
+//         error: error.message,
+//     });
+//     // console.error("Error creating booking:", error);
+//     // return res.status(500).json({ message: "Internal server error" });
+//   }
+
+//     // const existingBookings = await Booking.find({
+//     //   id: resource,
+//     //   status: { $in: ["pending", "confirmed"] },
+//     //   $or: [
+//     //     { startTime: { $lt: end }, endTime: { $gt: start } }
+//     //   ]
+//     // });
+
+//     // if (existingBookings.length > 0) {
+//     //   return res.status(400).json({ 
+//     //     message: "Resource is already booked for the selected time slot" });
+//     // }
+
+// //     const newBooking = new Booking({
+// //       resource: resourceId,
+// //       startTime: start,
+// //       endTime: end,
+// //       purpose: purpose.trim()
+// //     });
+
+// //     const savedBooking = await newBooking.save();
+
+// //     res.status(201).json({ 
+// //       message: "Booking created successfully",
+// //       booking: savedBooking
+// //     });
+// //   } catch (error) {
+// //     console.error("Error creating booking:", error);
+// //     res.status(500).json({ message: "Internal server error" });
+// //   }
+// };
+
 const createBooking = async (req, res) => {
+  let session;
+
   try {
     const { resource, startTime, endTime, purpose } = req.body;
 
-    if(!resource || !startTime || !endTime || !purpose?.trim()) {
+    // 1. Validate required fields
+    if (!resource || !startTime || !endTime || !purpose?.trim()) {
       return res.status(400).json({
-         message: "All fields are required" });
+        message: "Resource, start time, end time and purpose are required",
+      });
     }
 
-    if(!mongoose.Types.ObjectId.isValid(resource)) {
-      return res.status(400).json({ message: "Invalid resource ID" });
+    if (!mongoose.isValidObjectId(resource)) {
+      return res.status(400).json({
+        message: "Invalid resource ID",
+      });
     }
 
     const start = new Date(startTime);
     const end = new Date(endTime);
 
-    if(Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      return res.status(400).json({ 
-        message: "Invalid date format" });
+    if (
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime())
+    ) {
+      return res.status(400).json({
+        message: "Invalid booking date or time",
+      });
     }
 
-    if(start >= end) {
-      return res.status(400).json({ 
-        message: "End time must be after start time" });
+    if (start <= new Date()) {
+      return res.status(400).json({
+        message: "Booking must be scheduled in the future",
+      });
     }
+
+    if (start >= end) {
+      return res.status(400).json({
+        message: "End time must be after start time",
+      });
+    }
+
+    if (purpose.trim().length > 300) {
+      return res.status(400).json({
+        message: "Purpose cannot exceed 300 characters",
+      });
+    }
+
     
-    if(end - start > 24 * 60 * 60 * 1000) {
-      return res.status(400).json({ 
-        message: "Booking duration cannot exceed 24 hours" });
-    }
+    session = await mongoose.startSession();
 
-    if(purpose.trim().length > 300) {
-      return res.status(400).json({ 
-        message: "Booking purpose cannot exceed 300 characters" });
-    }
+    let createdBooking;
 
-    const existingResource = await Resource.findOne({
-         _id: resource ,
-         isActive: true,
-        });
+    await session.withTransaction(async () => {
 
-    if(!existingResource) {
-      return res.status(404).json({ 
-        message: "Resource not found or inactive" });
-    }
+      // 3. Atomically update the resource document.
+      // Concurrent booking transactions for this resource
+      // will conflict and one transaction will be retried.
+      const existingResource = await Resource.findOneAndUpdate(
+        {
+          _id: resource,
+          isActive: true,
+        },
+        {
+          $inc: { bookingVersion: 1 },
+        },
+        {
+          new: true,
+          session,
+        }
+      );
 
-    const overlappingBookings = await Booking.find({
-      resource: resource,
-      status: { $in: ["pending", "confirmed"] },
-      $or: [
-        { startTime: { $lt: end }, endTime: { $gt: start } }
-      ]
+      if (!existingResource) {
+        const error = new Error("Resource not found or inactive");
+        error.statusCode = 404;
+        throw error;
+      }
+
+    
+      const conflictingBooking = await Booking.findOne({
+        resource,
+        status: { $in: ["pending", "confirmed"] },
+        startTime: { $lt: end },
+        endTime: { $gt: start },
+      }).session(session);
+
+      if (conflictingBooking) {
+        const error = new Error(
+          "This resource is already booked for the selected time"
+        );
+
+        error.statusCode = 409;
+        throw error;
+      }
+
+     
+      const bookings = await Booking.create(
+        [
+          {
+            user: req.user.id,
+            resource,
+            startTime: start,
+            endTime: end,
+            purpose: purpose.trim(),
+          },
+        ],
+        { session }
+      );
+
+      createdBooking = bookings[0];
     });
 
-    if(overlappingBookings.length) {
-      return res.status(400).json({ 
-        message: "Resource is already booked for the selected time slot" });
-    }
-
-    const booking = new Booking({
-      user: req.user.id,
-      resource: resource,
-        startTime: start,
-        endTime: end,
-        purpose: purpose.trim(),
+    
+    return res.status(201).json({
+      message: "Booking request created successfully",
+      booking: createdBooking,
     });
 
-    return res.status(201).json({ 
-      message: "Booking created successfully",
-      booking: await booking.save()
-    });
   } catch (error) {
-    return res.status(500).json({ 
-        message: "failed to create booking",
-        error: error.message,
+    console.error("Create booking error:", error);
+
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to create booking",
     });
-    // console.error("Error creating booking:", error);
-    // return res.status(500).json({ message: "Internal server error" });
+
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
-
-    // const existingBookings = await Booking.find({
-    //   id: resource,
-    //   status: { $in: ["pending", "confirmed"] },
-    //   $or: [
-    //     { startTime: { $lt: end }, endTime: { $gt: start } }
-    //   ]
-    // });
-
-    // if (existingBookings.length > 0) {
-    //   return res.status(400).json({ 
-    //     message: "Resource is already booked for the selected time slot" });
-    // }
-
-//     const newBooking = new Booking({
-//       resource: resourceId,
-//       startTime: start,
-//       endTime: end,
-//       purpose: purpose.trim()
-//     });
-
-//     const savedBooking = await newBooking.save();
-
-//     res.status(201).json({ 
-//       message: "Booking created successfully",
-//       booking: savedBooking
-//     });
-//   } catch (error) {
-//     console.error("Error creating booking:", error);
-//     res.status(500).json({ message: "Internal server error" });
-//   }
 };
 
 
