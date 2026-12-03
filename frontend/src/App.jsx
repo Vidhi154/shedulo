@@ -7,7 +7,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Resources from "./pages/Resource";
-
+import Bookings from "./pages/Booking";
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -48,6 +48,11 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route path="/bookings" element={
+        <ProtectedRoute>
+          <Bookings />
+        </ProtectedRoute>
+      } />
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
