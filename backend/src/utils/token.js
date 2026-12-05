@@ -14,7 +14,7 @@ const generateToken = (user) => {
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'strict',
   path: '/',
   maxAge: 3 * 60 * 60 * 1000 // 3 hours
 };
