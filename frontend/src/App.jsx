@@ -8,6 +8,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Resources from "./pages/Resource";
 import Bookings from "./pages/Booking";
+import Analytics from "./pages/Analytics";
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -51,6 +52,12 @@ function AppRoutes() {
       <Route path="/bookings" element={
         <ProtectedRoute>
           <Bookings />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/analytics" element={
+        <ProtectedRoute>
+          <Analytics />
         </ProtectedRoute>
       } />
 

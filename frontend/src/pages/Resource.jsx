@@ -43,10 +43,10 @@ export default function Resources() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingResourceId, setDeletingResourceId] = useState(null);
+  const [togglingResourceId, setTogglingResourceId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [editingResourceId, setEditingResourceId] = useState(null);
 
-  // Backend user object contains role, not roles.
   const isAdmin = user?.roles?.includes("admin");
 
   // Fetch all resources
@@ -165,6 +165,32 @@ export default function Resources() {
       );
     } finally {
       setDeletingResourceId(null);
+    }
+  };
+
+  const handleToggleActive = async (resource) => {
+    const nextIsActive = !resource.isActive;
+    if (
+      !nextIsActive &&
+      !window.confirm(
+        `Deactivate "${resource.name}"? It will be unavailable for new bookings, but existing bookings will remain unchanged.`
+      )
+    ) {
+      return;
+    }
+
+    setTogglingResourceId(resource._id);
+    setFetchError("");
+
+    try {
+      await updateResource(resource._id, { isActive: nextIsActive });
+      await fetchResources();
+    } catch (error) {
+      setFetchError(
+        getErrorMessage(error, `Failed to ${nextIsActive ? "activate" : "deactivate"} resource.`)
+      );
+    } finally {
+      setTogglingResourceId(null);
     }
   };
 
@@ -394,6 +420,8 @@ export default function Resources() {
                 isAdmin={isAdmin}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
+                onToggleActive={handleToggleActive}
+                isToggling={togglingResourceId === resource._id}
                 isDeleting={deletingResourceId === resource._id}
               />
             ))}

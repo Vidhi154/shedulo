@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Boxes,
   Settings,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 const menuItems = [
@@ -22,6 +23,11 @@ const menuItems = [
     name: "Resources",
     path: "/resources",
     icon: Boxes,
+  },
+  {
+    name: "Analytics",
+    path: "/analytics",
+    icon: ChartNoAxesCombined,
   },
   {
     name: "Settings",

@@ -8,6 +8,7 @@ const protect = require('./middleware/authMiddleware');
 const adminProtect = require('./middleware/adminMiddleware');
 const authRoutes = require('./routes/authRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const dashboardRoutes = require("./routes/dashboardRoutes");
 dotenv.config();
 const app = express();
 app.use(cors({
@@ -23,6 +24,7 @@ app.use("/api", crsMiddleware);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/resources", resourceRoutes);
 app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1/dashboard", dashboardRoutes);
 app.get('/api/v1/admin/dashboard',protect,adminProtect, (req, res) => {
   res.send({
     message : 'welcome admin!!'

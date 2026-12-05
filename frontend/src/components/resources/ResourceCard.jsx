@@ -1,14 +1,20 @@
 
-import { MapPin, Users, Pencil, Trash2 } from "lucide-react";
+import { MapPin, Users, Pencil, Trash2, Power } from "lucide-react";
 
 export default function ResourceCard({
   resource,
   isAdmin,
   onEdit,
   onDelete,
+  onToggleActive,
+  isToggling,
 }) {
+  const isActive = resource.isActive !== false;
+
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 transition hover:border-rose-900/70">
+    <article className={`rounded-2xl border bg-zinc-900 p-5 transition hover:border-rose-900/70 ${
+      isActive ? "border-zinc-800" : "border-zinc-700 opacity-80"
+    }`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">
@@ -19,8 +25,12 @@ export default function ResourceCard({
           </p>
         </div>
 
-        <span className="rounded-lg bg-emerald-950 px-2 py-1 text-xs text-emerald-300">
-          Active
+        <span className={`rounded-lg px-2 py-1 text-xs ${
+          isActive
+            ? "bg-emerald-950 text-emerald-300"
+            : "bg-zinc-800 text-zinc-400"
+        }`}>
+          {isActive ? "Active" : "Inactive"}
         </span>
       </div>
 
@@ -54,20 +64,38 @@ export default function ResourceCard({
       )}
 
       {isAdmin && (
-        <div className="mt-6 flex gap-3 border-t border-zinc-800 pt-4">
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-zinc-800 pt-4">
           <button
             type="button"
             onClick={() => onEdit(resource)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-800 py-2 text-sm text-white hover:bg-zinc-700"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-800 px-3 py-2 text-sm text-white hover:bg-zinc-700"
           >
             <Pencil size={15} /> Edit
           </button>
+
+          {onToggleActive && (
+            <button
+              type="button"
+              onClick={() => onToggleActive(resource)}
+              disabled={isToggling}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
+                isActive
+                  ? "bg-amber-950/60 text-amber-200 hover:bg-amber-950"
+                  : "bg-emerald-950/60 text-emerald-200 hover:bg-emerald-950"
+              }`}
+            >
+              <Power size={15} />
+              {isToggling
+                ? "Updating..."
+                : isActive ? "Deactivate" : "Activate"}
+            </button>
+          )}
 
           {onDelete && (
             <button
               type="button"
               onClick={() => onDelete(resource)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-950/50 py-2 text-sm text-rose-300 hover:bg-rose-950"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-950/50 px-3 py-2 text-sm text-rose-300 hover:bg-rose-950"
             >
               <Trash2 size={15} /> Delete
             </button>
