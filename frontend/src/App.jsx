@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Resources from "./pages/Resource";
 import Bookings from "./pages/Booking";
 import Analytics from "./pages/Analytics";
+import Calendar from "./pages/Calender";
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -58,6 +59,12 @@ function AppRoutes() {
       <Route path="/analytics" element={
         <ProtectedRoute>
           <Analytics />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/calendar" element={
+        <ProtectedRoute>
+          <Calendar />
         </ProtectedRoute>
       } />
 

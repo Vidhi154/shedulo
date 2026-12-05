@@ -1,7 +1,10 @@
 const mongoose = require("mongoose");
 const Booking = require("../models/bookings");
 const Resource = require("../models/resource");
-
+const {
+  createNotification,
+  notifyAdmins,
+} = require("../services/notificationService");
 // create , get , getby id , update , delete
 
 
@@ -117,8 +120,17 @@ const Resource = require("../models/resource");
 // //   }
 // };
 
+const sendNotificationSafely = async (notificationPromise) => {
+  try {
+    await notificationPromise;
+  } catch (error) {
+    console.error("Notification creation failed:", error);
+  }
+};
+
 const createBooking = async (req, res) => {
   let session;
+  let resourceName = "";
 
   try {
     const { resource, startTime, endTime, purpose } = req.body;
@@ -166,7 +178,6 @@ const createBooking = async (req, res) => {
       });
     }
 
-    
     session = await mongoose.startSession();
 
     let createdBooking;
@@ -196,7 +207,8 @@ const createBooking = async (req, res) => {
         throw error;
       }
 
-    
+      resourceName = existingResource.name;
+
       const conflictingBooking = await Booking.findOne({
         resource,
         status: { $in: ["pending", "confirmed"] },
@@ -230,6 +242,15 @@ const createBooking = async (req, res) => {
       createdBooking = bookings[0];
     });
 
+    await sendNotificationSafely(
+  notifyAdmins({
+    type: "booking_created",
+    title: "New booking request",
+    message: `${req.user.username} requested ${resourceName}.`,
+    booking: createdBooking._id,
+  })
+);
+
     
     return res.status(201).json({
       message: "Booking request created successfully",
@@ -261,7 +282,7 @@ const createBooking = async (req, res) => {
 const getBookings = async (req, res) => {
   try {
     const filter ={};
-    if(!req.user.roles?.includes("admin")) {
+    if(!req.user.roles.includes("admin")) {
       filter.user = req.user.id;
     }
     const bookings = await Booking.find(filter)
@@ -297,7 +318,7 @@ const getBookingById = async (req, res) => {
     }
 
     if(
-        !req.user.roles?.includes("admin") && booking.user.id !== req.user.id) {
+        !req.user.roles.includes("admin") && booking.user.id !== req.user.id) {
         return res.status(403).json({ message: "Access denied" });
     }
     
@@ -331,7 +352,7 @@ const cancelBooking = async (req, res) => {
 
     // Only owner or admin can cancel
     if (
-      !req.user.roles?.includes("admin") &&
+      !req.user.roles.includes("admin") &&
       booking.user.toString() !== req.user.id
     ) {
       return res.status(403).json({
@@ -347,6 +368,29 @@ const cancelBooking = async (req, res) => {
 
     booking.status = "cancelled";
     await booking.save();
+
+    const isAdmin = req.user.roles?.includes("admin");
+
+if (isAdmin) {
+  await sendNotificationSafely(
+    createNotification({
+      recipient: booking.user,
+      type: "booking_cancelled",
+      title: "Booking cancelled",
+      message: "An administrator cancelled your booking.",
+      booking: booking._id,
+    })
+  );
+} else {
+  await sendNotificationSafely(
+    notifyAdmins({
+      type: "booking_cancelled",
+      title: "Booking cancelled",
+      message: `${req.user.username} cancelled a booking.`,
+      booking: booking._id,
+    })
+  );
+}
 
     return res.status(200).json({
       message: "Booking cancelled successfully",
@@ -394,6 +438,25 @@ const updateBookingStatus = async (req, res) => {
 
     booking.status = status;
     await booking.save();
+
+    await sendNotificationSafely(
+        createNotification({
+            recipient: booking.user,
+            type:
+            status === "confirmed"
+                ? "booking_confirmed"
+                : "booking_rejected",
+            title:
+            status === "confirmed"
+                ? "Booking approved"
+                : "Booking rejected",
+            message:
+            status === "confirmed"
+                ? "Your booking request has been approved."
+                : "Your booking request has been rejected.",
+            booking: booking._id,
+  })
+);
 
     return res.status(200).json({
       message: `Booking ${status} successfully`,

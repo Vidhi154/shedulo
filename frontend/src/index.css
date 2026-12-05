@@ -19,3 +19,107 @@ body {
 #root {
   min-height: 100vh;
 }
+
+.booking-calendar {
+  --fc-page-bg-color: #18181b;
+  --fc-neutral-bg-color: #27272a;
+  --fc-neutral-text-color: #a1a1aa;
+  --fc-border-color: #3f3f46;
+  --fc-button-text-color: #e4e4e7;
+  --fc-button-bg-color: #27272a;
+  --fc-button-border-color: #3f3f46;
+  --fc-button-hover-bg-color: #3f3f46;
+  --fc-button-hover-border-color: #52525b;
+  --fc-button-active-bg-color: #881337;
+  --fc-button-active-border-color: #9f1239;
+  --fc-event-bg-color: #881337;
+  --fc-event-border-color: #be123c;
+  --fc-event-text-color: #fff;
+  --fc-today-bg-color: rgb(136 19 55 / 14%);
+  color: #e4e4e7;
+}
+
+.booking-calendar .fc {
+  color: #e4e4e7;
+  font-family: inherit;
+}
+
+.booking-calendar .fc .fc-toolbar {
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.booking-calendar .fc .fc-toolbar-title {
+  color: #fafafa;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.booking-calendar .fc .fc-button {
+  border-radius: 0.65rem;
+  box-shadow: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.5rem 0.7rem;
+  text-transform: capitalize;
+}
+
+.booking-calendar .fc .fc-button:focus {
+  box-shadow: 0 0 0 2px rgb(190 18 60 / 35%);
+}
+
+.booking-calendar .fc .fc-col-header-cell-cushion,
+.booking-calendar .fc .fc-daygrid-day-number,
+.booking-calendar .fc .fc-timegrid-slot-label-cushion {
+  color: #a1a1aa;
+  padding: 0.5rem;
+  text-decoration: none;
+}
+
+.booking-calendar .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  color: #fda4af;
+}
+
+.booking-calendar .fc .fc-day-other .fc-daygrid-day-number {
+  color: #52525b;
+}
+
+.booking-calendar .fc .fc-daygrid-event {
+  border-radius: 0.4rem;
+  padding: 2px 4px;
+}
+
+.booking-calendar .fc .fc-event {
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+
+.booking-calendar .fc .fc-event:hover {
+  filter: brightness(1.15);
+}
+
+.booking-calendar .fc .fc-list {
+  border-color: #3f3f46;
+}
+
+@media (max-width: 640px) {
+  .booking-calendar .fc .fc-toolbar {
+    align-items: flex-start;
+  }
+
+  .booking-calendar .fc .fc-toolbar-chunk {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .booking-calendar .fc .fc-toolbar-title {
+    font-size: 1rem;
+  }
+
+  .booking-calendar .fc .fc-button {
+    font-size: 0.7rem;
+    padding: 0.4rem 0.5rem;
+  }
+}
