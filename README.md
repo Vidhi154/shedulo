@@ -28,13 +28,18 @@ Insert gif or link to demo
 ![User Dashboard Details](frontend/src/assets/Screenshot%202026-12-06%20140547.png)
 
 ### Resources Page
+
 ![Resources Page](frontend/src/assets/resources.png)
 
 ### Booking Management
-![Booking Management](frontend/src/assets/Screenshot 2026-12-06 140603.png)
+
+![Booking Management](frontend/src/assets/Screenshot%202026-12-06%20140603.png)
 
 ### Admin Dashboard
-![Admin Dashboard](frontend/src/assets/admin-dashboard.png)## Tech Stack
+
+![Admin Dashboard](frontend/src/assets/Screenshot%202026-12-06%20140631.png)
+
+## Tech Stack
 
 ### Frontend (Client)
 - React 19
